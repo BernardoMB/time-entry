@@ -15,6 +15,7 @@ Markdown file.
 | `CLAUDE.md` | Rules the agent follows: how to browse, handle logins/iframes, and format the Markdown. |
 | `output/` | Generated courses go here (`output/<course-slug>/course.md` + `images/`). Tracked in git. |
 | `timesheets/` | Weekly PMDB Blue time-entry CSVs generated from your calendar. Git-ignored (personal data). |
+| `solvo-time-tracking/` | Prompt and notes for logging the week's hours in Solvo's OneSource portal from that CSV. |
 
 ## Prerequisites
 
