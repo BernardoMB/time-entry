@@ -10,7 +10,7 @@
         "@playwright/mcp@0.0.86",
         "--extension",
         "--browser",
-        "msedge",
+        "chrome",
         "--session-name",
         "Claude",
         "--output-dir",
