@@ -67,9 +67,10 @@ when the agent pauses at a login page and asks you to), then tell it to continue
 
 Generates the PMDB Blue CSV import file for the week from your Outlook calendar, using the rules in
 [`output/engineering-timekeeping-2024/time-entry-course.md`](output/engineering-timekeeping-2024/time-entry-course.md).
-Needs the **Microsoft 365** connector enabled in Claude and Chrome open (for PMDB Blue). The agent
-generates and validates the file only; you import it yourself in PMDB Blue
-(**Software Development → CSV Import**). Timesheets auto-submit Monday 4:00 PM UTC.
+Needs the **Microsoft 365** connector enabled in Claude, Chrome open, and the VPN on (PMDB Blue at
+`pmdatabase.kldiscovery.com` times out without it). The agent generates and validates the file, then
+imports it in PMDB Blue (**Software Development → CSV Import**). It never submits the week:
+timesheets auto-submit Monday 4:00 PM UTC.
 
 Copy and paste this prompt on Friday after work:
 
@@ -112,8 +113,11 @@ CSV format (PMDB Blue "Timesheet Example")
 - User: my name exactly as PMDB Blue shows it in the top bar, written "Last, First".
 - Date: M/D/YYYY. Hours: decimals in 0.1 increments.
 - Project: exact PMDB dropdown name without curly braces. Before writing, open PMDB Blue in Chrome
-  with Playwright (I'll sign in myself if needed), go to Software Development → Time Sheet and
-  confirm the names exist in the page's hidden "Projects" list. Don't save or submit anything there.
+  with Playwright at https://pmdatabase.kldiscovery.com/Login.aspx. If it shows the login form, stop
+  and ask me to sign in myself. If it times out, ask me to turn on the VPN. Go to
+  /Development/TimeSheet.aspx and confirm the names exist in the hidden input
+  #MainContent_MainContent_Projects. Its value is an HTML list of <option>{Name}</option>.
+  Don't save or submit anything there.
 - ONE row per project per day. Don't split a day into separate rows for the daily, refinement and
   so on. Put everything in that day's bucket in a single entry and list the items in the
   description:
@@ -132,7 +136,29 @@ Output
 - Save to timesheets/timesheet-<Monday YYYY-MM-DD>.csv (git-ignored; don't commit it).
 - Show me a per-day timeline in local time, a per-day/per-project hours table, and any
   assumptions (tentative meetings, unclear classifications, skipped events, possible holidays).
-- Do not import or submit the timesheet; I'll do that myself.
+- If anything needed my answer (an unclear event, a possible holiday, a new project), stop here and
+  import only after I reply.
+
+Import into PMDB Blue (after validation passes)
+- Check the user name: PMDB's top bar shows "First Last" (e.g. "Bernando Mondragon"). It must
+  match the CSV's "Last, First".
+- Check for duplicates: open /Development/TimeSheet.aspx?weekStart=<Monday M/D/YYYY>. If any day of
+  the week already has hours, don't import. Tell me what's there instead.
+- Open /Development/TimeEntriesImport.aspx. The Playwright Chrome extension blocks file uploads
+  ("Not allowed"), so don't use the file chooser. Attach the CSV from inside the page instead: read
+  the saved file's exact text, then in the page create a File from it named like the saved file, put
+  it in a DataTransfer, and assign that to the input's files:
+    const inp = document.getElementById('MainContent_MainContent_fileUpload');
+    const dt = new DataTransfer();
+    dt.items.add(new File([csvText], 'timesheet-<Monday>.csv', { type: 'text/csv' }));
+    inp.files = dt.files;
+  Then click "Import" once.
+- The page must say "Import Result: Imported" and list one row per CSV row. If it shows an error,
+  report it and don't retry with a changed file without asking me.
+- Verify: re-open the week in Time Sheet. Each workday must show its hours, and the footer must show
+  "40 total hours".
+- Never click anything that submits the week, and never edit or delete entries that were already
+  there. Timesheets auto-submit Monday 4:00 PM UTC.
 ````
 
 ## Configuration notes
